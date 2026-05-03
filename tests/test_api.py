@@ -1,81 +1,70 @@
 import pytest
 import allure
-from requests import Response
-from api.auth_api import AuthAPI
+from api.client import get_schedule
 
 
 @pytest.mark.api
-@allure.story("API: Аутентификация и базовые запросы")
-class TestAPI:
+@allure.title("Get schedule - success")
+def test_get_schedule_success():
+    payload = {
+        "from": "2026-04-27T00:00:00+03:00",
+        "till": "2026-05-04T00:00:00+03:00",
+        "onlyTypes": []
+    }
 
-    @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        """Инициализация API-клиента перед каждым тестом"""
-        self.api = AuthAPI()
+    resp = get_schedule(payload)
 
-    @allure.title("GET запрос успешен")
-    @allure.severity(allure.severity_level.CRITICAL)
-    def test_get_status(self) -> None:
-        with allure.step("Выполнить GET запрос"):
-            response: Response = self.api.get_data()
+    assert resp.status_code == 200
+    assert "data" in resp.json()
 
-        with allure.step("Проверить статус код 200"):
-            assert response.status_code == 200, (
-                f"Ожидался 200, получен {response.status_code}. "
-                f"Ответ: {response.text[:200]}"
-            )
 
-    @allure.title("GET возвращает JSON")
-    @allure.severity(allure.severity_level.NORMAL)
-    def test_get_json(self) -> None:
-        with allure.step("Выполнить GET запрос"):
-            response: Response = self.api.get_data()
+@pytest.mark.api
+@allure.title("Get schedule - empty payload")
+def test_get_schedule_empty():
+    resp = get_schedule({})
 
-        with allure.step("Попытаться распарсить JSON"):
-            try:
-                data = response.json()
-            except ValueError:
-                pytest.fail(f"Ответ не JSON: {response.text[:300]}")
+    assert resp.status_code in (400, 422)
 
-        with allure.step("Проверить структуру ответа"):
-            assert isinstance(data, dict), "Ответ не является JSON объектом"
 
-    @allure.title("POST запрос успешен")
-    @allure.severity(allure.severity_level.CRITICAL)
-    def test_post_status(self) -> None:
-        with allure.step("Выполнить POST запрос"):
-            response: Response = self.api.post_data()
+@pytest.mark.api
+@allure.title("Get schedule - invalid date")
+def test_get_schedule_invalid_date():
+    payload = {
+        "from": "wrong",
+        "till": "wrong"
+    }
 
-        with allure.step("Проверить статус код 200"):
-            assert response.status_code == 200, (
-                f"Ожидался 200, получен {response.status_code}. "
-                f"Ответ: {response.text[:200]}"
-            )
+    resp = get_schedule(payload)
 
-    @allure.title("POST возвращает JSON")
-    @allure.severity(allure.severity_level.NORMAL)
-    def test_post_json(self) -> None:
-        with allure.step("Выполнить POST запрос"):
-            response: Response = self.api.post_data()
+    assert resp.status_code in (400, 422)
 
-        with allure.step("Попытаться распарсить JSON"):
-            try:
-                data = response.json()
-            except ValueError:
-                pytest.fail(f"Ответ не JSON: {response.text[:300]}")
 
-        with allure.step("Проверить структуру ответа"):
-            assert isinstance(data, dict), "Ответ не является JSON объектом"
+@pytest.mark.api
+@allure.title("Unauthorized request (no token)")
+def test_no_token():
+    resp = get_schedule(
+        {
+            "from": "2026-04-27T00:00:00+03:00",
+            "till": "2026-05-04T00:00:00+03:00"
+        },
+        token=""
+    )
 
-    @allure.title("Проверка заголовка Content-Type")
-    @allure.severity(allure.severity_level.MINOR)
-    def test_headers(self) -> None:
-        with allure.step("Выполнить GET запрос"):
-            response: Response = self.api.get_data()
+    assert resp.status_code in (401, 403)
 
-        with allure.step("Проверить Content-Type"):
-            content_type: str = response.headers.get("Content-Type", "")
 
-            assert "application/json" in content_type, (
-                f"Content-Type невалидный: {content_type}"
-            )
+@pytest.mark.api
+@allure.title("Schedule structure check")
+def test_schedule_structure():
+    payload = {
+        "from": "2026-04-27T00:00:00+03:00",
+        "till": "2026-05-04T00:00:00+03:00"
+    }
+
+    resp = get_schedule(payload)
+
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert "data" in data
+    assert isinstance(data["data"], dict)

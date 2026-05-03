@@ -1,8 +1,8 @@
 venv/
+test_result.log
 .env
 __pycache__/
-.pytest_cache/
-allure-results/
+
 
 *.png
 *.jpg

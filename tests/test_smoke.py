@@ -1,13 +1,7 @@
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+import requests
+from config.settings import Config
 
 
-def test_browser_opens(driver):
-    driver.get("https://ya.ru")
-
-    wait = WebDriverWait(driver, 20)
-    wait.until(EC.title_contains("Яндекс"))
-
-    assert "Яндекс" in driver.title, (
-        "Страница не загрузилась — заголовок не содержит 'Яндекс'"
-    )
+def test_smoke():
+    response = requests.get(Config.BASE_URL)
+    assert response.status_code in (200, 301, 302)
